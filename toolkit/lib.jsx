@@ -43,6 +43,15 @@ DSH.toJson = function (v, depth) {
     return '{' + parts.join(',') + '}';
 };
 
+// create the whole parent chain for an output File/Folder
+DSH.ensureDir = function (folder) {
+    if (!folder || folder.exists) { return; }
+    var chain = [];
+    var cur = folder;
+    while (cur && !cur.exists) { chain.push(cur); cur = cur.parent; }
+    for (var i = chain.length - 1; i >= 0; i--) { chain[i].create(); }
+};
+
 DSH.px = function (u) { try { return u.as('px'); } catch (e) { return null; } };
 DSH.s2t = function (s) { return stringIDToTypeID(s); };
 DSH.c2t = function (s) { return charIDToTypeID(s); };
@@ -175,6 +184,7 @@ DSH.cmd.export = function (a) {
     var d = DSH.activeDoc();
     if (!d) { throw new Error("no active document"); }
     var f = new File(a.path);
+    DSH.ensureDir(f.parent);
     var fmt = (a.format || "png").toLowerCase();
     if (fmt === "png") { d.saveAs(f, new PNGSaveOptions(), true, Extension.LOWERCASE); }
     else if (fmt === "jpg" || fmt === "jpeg") {
@@ -204,6 +214,7 @@ DSH.cmd.preview = function (a) {
         }
         copy.flatten();
         var f = new File(a.path);
+        DSH.ensureDir(f.parent);
         copy.saveAs(f, new PNGSaveOptions(), true, Extension.LOWERCASE);
         return { path: f.fsName, exists: f.exists, bytes: f.length };
     } finally {
@@ -980,6 +991,7 @@ DSH.cmd.out = function (a) {
             if (dir) {
                 var png = new PNGSaveOptions();
                 var dest = new File(dir + "/" + doc.name + ".png");
+                DSH.ensureDir(dest.parent);
                 doc.saveAs(dest, png, true, Extension.LOWERCASE);
                 exported.push(dest.fsName);
             }
@@ -1037,6 +1049,7 @@ DSH.cmd.passes = function (a) {
     for (var i = 0; i < docs.length; i++) {
         var doc = docs[i];
         var f = new File(a.dir + "/" + base + "-" + (i + 1) + ".png");
+        DSH.ensureDir(f.parent);
         var o = new PNGSaveOptions();
         doc.saveAs(f, o, true, Extension.LOWERCASE);
         files.push({ index: i + 1, name: doc.name, path: f.fsName, bytes: f.length });
@@ -1075,6 +1088,7 @@ DSH.cmd.snapshot = function (a) {
     var d = DSH.activeDoc();
     if (!d) { throw new Error("no active document"); }
     var f = new File(a.path);
+    DSH.ensureDir(f.parent);
     var o = new PhotoshopSaveOptions();
     o.layers = true;
     d.saveAs(f, o, true, Extension.LOWERCASE);
