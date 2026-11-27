@@ -15,6 +15,7 @@
 - [配方](#配方)
 - [基线与三路判定](#基线与三路判定)
 - [可选：Photoshop 面板](#可选photoshop-面板)
+- [加载 / 不加载](#加载--不加载)
 - [只下载你需要的部分](#只下载你需要的部分)
 - [目录结构](#目录结构)
 - [已知限制](#已知限制)
@@ -160,6 +161,17 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1     # 从 profile 移�
 
 核心的 10 个工具**不需要面板**——COM + ExtendScript 就能跑大部分命令。少数"只能在 modal 里执行"的操作（图层蒙版、按颜色选择等）需要 UXP 面板配合，安装步骤见 [panel/README.md](panel/README.md)。
 
+## 加载 / 不加载
+
+装上之后插件是**常驻**的：DSH 启动时会拉起一个 python MCP 服务器（空转时不碰 Photoshop，也不占端口；只有调用工具时才起 PowerShell 去连 PS）。
+
+想"不加载"时不用改文件、不用重启，用 DSH 自带的插件开关即可：
+
+- **界面**：设置 → 插件 → 找到 `dsh-photoshop-toolkit` → 停用/启用。停用后它的 patch 不再生效，`mcp__photoshoptoolkit__*` 工具从列表消失，MCP 服务器进程随之退出；重新启用就回来。
+- **工具/脚本**：`plugin_manager` 的 `set_bundle`（`target: "dsh-photoshop-toolkit"`, `enabled: false/true`），或命令行 `dsh plugin --profile desktop disable dsh-photoshop-toolkit`。
+
+> 注意：这是"整个 bundle 的加载开关"，不是你在输入框里切 DCC 的那种档位开关。想要 UE / Blender / Photoshop 之间一键切换、并共用一套开关服务，需要另一套 `workflow-switch`（多 DCC 调度，不在本仓库内）。
+
 ## 只下载你需要的部分
 
 仓库本身不大，但 Release 里按用途拆了压缩包，按需取用：
@@ -230,4 +242,4 @@ powershell -ExecutionPolicy Bypass -File D:\tools\dsh-photoshop-toolkit\install.
 # restart DeepSeek Harness, then ask: "check Photoshop status" -> ps_status
 ```
 
-Verify: `./verify.ps1 -Live` starts the MCP server once and checks all 10 tools. Remove with `./uninstall.ps1`. Command and parameter details: [docs/REFERENCE.md](docs/REFERENCE.md) (Chinese). Panel: [panel/README.md](panel/README.md).
+Verify: `./verify.ps1 -Live` starts the MCP server once and checks all 10 tools. Do not need it loaded all the time? Disable the `dsh-photoshop-toolkit` bundle in Settings, Plugins — it unloads the MCP server live, no restart. Remove with `./uninstall.ps1`. Command and parameter details: [docs/REFERENCE.md](docs/REFERENCE.md) (Chinese). Panel: [panel/README.md](panel/README.md).
