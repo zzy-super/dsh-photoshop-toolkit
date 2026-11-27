@@ -120,7 +120,7 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1     # 从 profile 移�
 | 类别 | 命令 |
 |---|---|
 | 文档与画布 | `new` `open` `close` `state` `canvas` `resize` `transform` `undo` `flatten` `snapshot` `restore` `eval` |
-| 选区与填充 | `select` `selchannel` `fill` `colormask` `colorselect` `mask` |
+| 选区与填充 | `select`（矩形 / 全选 / 反选 / **羽化** / 扩展 / 收缩 / 平滑）`selchannel` `fill` `colormask` `colorselect` `mask` |
 | 图层 | `layers` `layer` `addlayer` `removelayer` `layerprops` `group` `clip` `place` `cut` `so` |
 | 文字 | `text` `textedit` `textfrom` |
 | 样式 | `style`（描边 / 颜色叠加 / 外发光 / 内发光 / 斜面和浮雕 / 投影 / 渐变叠加，可叠加） |

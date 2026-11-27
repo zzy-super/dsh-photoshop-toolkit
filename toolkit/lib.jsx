@@ -225,16 +225,28 @@ DSH.cmd.preview = function (a) {
 DSH.cmd.select = function (a) {
     var d = DSH.activeDoc();
     if (!d) { throw new Error("no active document"); }
-    if (a.all) { d.selection.selectAll(); return { selected: "all" }; }
-    if (a.none) { d.selection.deselect(); return { selected: "none" }; }
-    d.selection.select([
-        [UnitValue(a.x1, "px"), UnitValue(a.y1, "px")],
-        [UnitValue(a.x2, "px"), UnitValue(a.y1, "px")],
-        [UnitValue(a.x2, "px"), UnitValue(a.y2, "px")],
-        [UnitValue(a.x1, "px"), UnitValue(a.y2, "px")]
-    ]);
+    var how = "none";
+    if (a.all) { d.selection.selectAll(); how = "all"; }
+    else if (a.none) { d.selection.deselect(); return { selected: "none" }; }
+    else if (a.x1 !== undefined && a.x2 !== undefined && a.y1 !== undefined && a.y2 !== undefined) {
+        d.selection.select([
+            [UnitValue(a.x1, "px"), UnitValue(a.y1, "px")],
+            [UnitValue(a.x2, "px"), UnitValue(a.y1, "px")],
+            [UnitValue(a.x2, "px"), UnitValue(a.y2, "px")],
+            [UnitValue(a.x1, "px"), UnitValue(a.y2, "px")]
+        ]);
+        how = "rect";
+    } else {
+        how = "current";
+    }
+    // modifiers, in the order that matches what a person would do by hand
+    if (a.feather) { d.selection.feather(UnitValue(Number(a.feather), "px")); how += "+feather"; }
+    if (a.expand) { d.selection.expand(UnitValue(Number(a.expand), "px")); how += "+expand"; }
+    if (a.contract) { d.selection.contract(UnitValue(Number(a.contract), "px")); how += "+contract"; }
+    if (a.smooth) { d.selection.smooth(UnitValue(Number(a.smooth), "px")); how += "+smooth"; }
+    if (a.invert) { try { d.selection.invert(); } catch (e) { executeAction(DSH.c2t("Invs"), undefined, DialogModes.NO); } how += "+invert"; }
     var b = d.selection.bounds;
-    return { bounds: [DSH.px(b[0]), DSH.px(b[1]), DSH.px(b[2]), DSH.px(b[3])] };
+    return { selected: how, bounds: [DSH.px(b[0]), DSH.px(b[1]), DSH.px(b[2]), DSH.px(b[3])] };
 };
 
 DSH.cmd.fill = function (a) {
