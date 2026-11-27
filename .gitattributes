@@ -1,0 +1,5 @@
+# keep the repository LF everywhere; media stays binary
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

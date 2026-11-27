@@ -1,0 +1,17 @@
+{
+  "description": "Shows the retry path: the guard can never pass, so it retries before giving up",
+  "defaults": {
+    "name": "retry-demo",
+    "bg": "202020",
+    "title": "RETRY",
+    "minLum": "999"
+  },
+  "retries": 2,
+  "steps": [
+    { "cmd": "new", "params": { "width": 300, "height": 300, "name": "${name}" } },
+    { "cmd": "select", "params": { "all": true } },
+    { "cmd": "fill", "params": { "hex": "${bg}" } },
+    { "cmd": "text", "params": { "contents": "${title}", "size": 48, "x": 40, "y": 220, "hex": "FFFFFF", "name": "Title" } }
+  ],
+  "assert": { "minLum": "${minLum}" }
+}

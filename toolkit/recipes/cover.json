@@ -1,0 +1,26 @@
+{
+  "description": "1:1 cover card: dark background, gradient overlay, stroked title",
+  "defaults": {
+    "name": "cover",
+    "bg": "101820",
+    "accent": "FFD166",
+    "title": "TITLE",
+    "out": ""
+  },
+  "steps": [
+    { "cmd": "new", "params": { "width": 1080, "height": 1080, "name": "${name}" } },
+    { "cmd": "select", "params": { "all": true } },
+    { "cmd": "fill", "params": { "hex": "${bg}" } },
+    { "cmd": "layer", "params": { "bottom": true } },
+    { "cmd": "layerprops", "params": { "unlock": true } },
+    { "cmd": "style", "params": { "effects": [
+      { "type": "gradient", "hex": "${bg}", "hex2": "1B3A6B", "angle": 90 }
+    ] } },
+    { "cmd": "text", "params": { "contents": "${title}", "size": 120, "x": 90, "y": 760, "hex": "${accent}", "name": "Title" } },
+    { "cmd": "style", "params": { "effects": [
+      { "type": "stroke", "hex": "000000", "size": 6 },
+      { "type": "glow", "hex": "${accent}", "size": 24, "opacity": 60 }
+    ] } }
+  ],
+  "export": { "path": "${out}", "format": "png" }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "judge-demo",
+  "at": "2026-11-16 22:23:53",
+  "document": "judge-demo",
+  "layers": [
+    {
+      "name": "Title",
+      "kind": "LayerKind.TEXT",
+      "position": [
+        60,
+        130
+      ],
+      "size": [
+        192,
+        51
+      ],
+      "text": "JUDGE",
+      "visible": true,
+      "opacity": 100
+    },
+    {
+      "name": "背景",
+      "kind": "LayerKind.NORMAL",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        480,
+        320
+      ],
+      "text": null,
+      "visible": true,
+      "opacity": 100
+    }
+  ]
+}

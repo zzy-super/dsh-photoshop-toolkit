@@ -1,0 +1,28 @@
+{
+  "description": "4:5 poster: gradient background, big title, subtitle, accent bar",
+  "defaults": {
+    "name": "poster",
+    "bg": "0E1520",
+    "accent": "5AC8FA",
+    "title": "TITLE",
+    "subtitle": "subtitle line",
+    "out": ""
+  },
+  "steps": [
+    { "cmd": "new", "params": { "width": 1080, "height": 1350, "name": "${name}" } },
+    { "cmd": "select", "params": { "all": true } },
+    { "cmd": "fill", "params": { "hex": "${bg}" } },
+    { "cmd": "layerprops", "params": { "unlock": true } },
+    { "cmd": "style", "params": { "effects": [
+      { "type": "gradient", "hex": "${bg}", "hex2": "16283C", "angle": 110 }
+    ] } },
+    { "cmd": "select", "params": { "x1": 90, "y1": 900, "x2": 250, "y2": 918 } },
+    { "cmd": "addlayer", "params": { "name": "AccentBar" } },
+    { "cmd": "select", "params": { "x1": 90, "y1": 900, "x2": 250, "y2": 918 } },
+    { "cmd": "fill", "params": { "hex": "${accent}" } },
+    { "cmd": "select", "params": { "none": true } },
+    { "cmd": "text", "params": { "contents": "${title}", "size": 132, "x": 90, "y": 840, "hex": "FFFFFF", "name": "Title" } },
+    { "cmd": "text", "params": { "contents": "${subtitle}", "size": 44, "x": 92, "y": 960, "hex": "${accent}", "name": "Subtitle" } }
+  ],
+  "export": { "path": "${out}", "format": "png" }
+}

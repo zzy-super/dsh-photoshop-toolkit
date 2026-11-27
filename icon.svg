@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DSH Photoshop toolkit">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15304a"/>
+      <stop offset="1" stop-color="#2b7a78"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
+  <rect x="14" y="18" width="36" height="26" rx="4" fill="none" stroke="#f2f7fb" stroke-width="3"/>
+  <circle cx="24" cy="27" r="4" fill="#ffd166"/>
+  <path d="M17 39 L27 30 L35 37 L41 32 L47 38" fill="none" stroke="#f2f7fb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22 48 h20" stroke="#9fe6d6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M44 44 l4 4 -4 4" fill="none" stroke="#9fe6d6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

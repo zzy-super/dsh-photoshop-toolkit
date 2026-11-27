@@ -1,0 +1,19 @@
+# Inserts the Photoshop bridge as an MCP server. Tools show up as
+# mcp__photoshoptoolkit__<tool>.
+#
+# install.ps1 fills in the python path and the repository path below; a manual
+# install can edit the two placeholders itself, or run the server directly.
+- insert:
+    - id: mcp-ps-toolkit
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: photoshoptoolkit
+        transport: stdio
+        command: '{{PYTHON}}'
+        args:
+          - '{{INSTALL_DIR}}\ps-toolkit-server.py'
+        env:
+          PYTHONUTF8: '1'
+          DSH_PS_PROFILE: desktop
+        toolCallTimeoutMs: 900000
+        failOnStartupError: false

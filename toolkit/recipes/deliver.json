@@ -1,0 +1,13 @@
+{
+  "description": "Deliver the current document: full-size PNG plus a half-size JPG",
+  "defaults": {
+    "outDir": "out",
+    "prefix": "deliver",
+    "halfWidth": 540
+  },
+  "steps": [
+    { "cmd": "export", "params": { "path": "${outDir}/${prefix}.png", "format": "png" } },
+    { "cmd": "canvas", "params": { "op": "resize", "width": "${halfWidth}" } },
+    { "cmd": "export", "params": { "path": "${outDir}/${prefix}-half.jpg", "format": "jpg" } }
+  ]
+}

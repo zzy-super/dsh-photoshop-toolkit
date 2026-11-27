@@ -1,0 +1,15 @@
+{
+  "description": "Export the current document at three widths (1080 / 720 / 480)",
+  "defaults": {
+    "outDir": "out",
+    "prefix": "series"
+  },
+  "steps": [
+    { "cmd": "canvas", "params": { "op": "resize", "width": 1080 } },
+    { "cmd": "export", "params": { "path": "${outDir}/${prefix}-1080.png", "format": "png" } },
+    { "cmd": "canvas", "params": { "op": "resize", "width": 720 } },
+    { "cmd": "export", "params": { "path": "${outDir}/${prefix}-720.png", "format": "png" } },
+    { "cmd": "canvas", "params": { "op": "resize", "width": 480 } },
+    { "cmd": "export", "params": { "path": "${outDir}/${prefix}-480.png", "format": "png" } }
+  ]
+}

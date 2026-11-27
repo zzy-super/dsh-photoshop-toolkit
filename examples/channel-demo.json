@@ -1,0 +1,52 @@
+{
+  "name": "channel-demo",
+  "at": "2026-11-16 22:33:43",
+  "document": "channel-demo",
+  "layers": [
+    {
+      "name": "Title",
+      "kind": "text",
+      "position": [
+        60,
+        144
+      ],
+      "size": [
+        178,
+        57
+      ],
+      "text": "TONE",
+      "visible": true,
+      "opacity": 100
+    },
+    {
+      "name": "背景",
+      "kind": "pixel",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        420,
+        300
+      ],
+      "text": null,
+      "visible": true,
+      "opacity": 100
+    }
+  ],
+  "channels": {
+    "luma_mean": 39.69,
+    "luma_bins": [
+      0.0,
+      0.9654,
+      0.0005,
+      0.0028,
+      0.0018,
+      0.0013,
+      0.0283,
+      0.0
+    ],
+    "edge_energy": 2.77,
+    "alpha_coverage": null
+  }
+}

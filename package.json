@@ -1,0 +1,46 @@
+{
+  "name": "dsh-photoshop-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness plugin: drive Adobe Photoshop 2026 from chat — 10 MCP tools, a 41-command ExtendScript library, recipes, structure baselines and pixel judging.",
+  "icon": "./icon.svg",
+  "license": "MIT",
+  "author": "zzy-super",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzy-super/dsh-photoshop-toolkit.git"
+  },
+  "homepage": "https://github.com/zzy-super/dsh-photoshop-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/zzy-super/dsh-photoshop-toolkit/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "photoshop",
+    "automation",
+    "mcp"
+  ],
+  "files": [
+    "ps-toolkit-server.py",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "DISCLAIMER.md",
+    "LICENSE",
+    "install.ps1",
+    "verify.ps1",
+    "uninstall.ps1",
+    "toolkit",
+    "scripts",
+    "panel",
+    "examples"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "description": "A/B card: the same build runs once per variant, each exporting its own file",
+  "defaults": {
+    "bg": "101820",
+    "accent": "FFD166",
+    "outDir": "out",
+    "name": "ab",
+    "title": "TITLE",
+    "out": ""
+  },
+  "variants": [
+    { "name": "ab-alpha", "title": "ALPHA", "out": "${outDir}/ab-alpha.png" },
+    { "name": "ab-beta", "title": "BETA", "out": "${outDir}/ab-beta.png" }
+  ],
+  "steps": [
+    { "cmd": "new", "params": { "width": 600, "height": 600, "name": "${name}" } },
+    { "cmd": "select", "params": { "all": true } },
+    { "cmd": "fill", "params": { "hex": "${bg}" } },
+    { "cmd": "text", "params": { "contents": "${title}", "size": 84, "x": 70, "y": 420, "hex": "${accent}", "name": "Title" } }
+  ],
+  "export": { "path": "${out}", "format": "png" }
+}

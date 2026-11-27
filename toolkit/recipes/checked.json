@@ -1,0 +1,23 @@
+{
+  "description": "Card guarded by an assertion: builds the card, checks brightness, rolls back if it fails",
+  "defaults": {
+    "name": "checked",
+    "bg": "101820",
+    "accent": "FFD166",
+    "title": "CHECKED",
+    "minLum": "20",
+    "out": ""
+  },
+  "steps": [
+    { "cmd": "new", "params": { "width": 800, "height": 800, "name": "${name}" } },
+    { "cmd": "select", "params": { "all": true } },
+    { "cmd": "fill", "params": { "hex": "${bg}" } },
+    { "cmd": "text", "params": { "contents": "${title}", "size": 96, "x": 80, "y": 560, "hex": "${accent}", "name": "Title" } },
+    { "cmd": "style", "params": { "effects": [
+      { "type": "stroke", "hex": "000000", "size": 5 }
+    ] } }
+  ],
+  "assert": { "minLum": "${minLum}", "notBlank": true },
+  "baseline": "checked-card",
+  "export": { "path": "${out}", "format": "png" }
+}

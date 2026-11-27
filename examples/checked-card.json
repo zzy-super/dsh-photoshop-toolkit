@@ -1,0 +1,58 @@
+{
+  "name": "checked-card",
+  "at": "2026-11-16 22:49:38",
+  "document": "checked",
+  "layers": [
+    {
+      "name": "Title",
+      "kind": "text",
+      "position": [
+        76,
+        478
+      ],
+      "size": [
+        449,
+        90
+      ],
+      "text": "GUARDED",
+      "visible": true,
+      "opacity": 100
+    },
+    {
+      "name": "背景",
+      "kind": "pixel",
+      "position": [
+        0,
+        0
+      ],
+      "size": [
+        800,
+        800
+      ],
+      "text": null,
+      "visible": true,
+      "opacity": 100
+    }
+  ],
+  "channels": {
+    "channels": {
+      "r": 20.61,
+      "g": 27.34,
+      "b": 32.81
+    },
+    "luma_mean": 26.42,
+    "luma_bins": [
+      0.9782,
+      0.0001,
+      0.0006,
+      0.0002,
+      0.0013,
+      0.001,
+      0.0186,
+      0.0
+    ],
+    "edge_energy": 1.65,
+    "sat_mean": 0.0729,
+    "alpha_coverage": null
+  }
+}

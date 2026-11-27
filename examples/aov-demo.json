@@ -1,0 +1,42 @@
+{
+  "name": "aov-demo",
+  "at": "2026-11-16 22:38:23",
+  "document": "aov-demo",
+  "layers": [
+    {
+      "name": "图层 1",
+      "kind": "pixel",
+      "position": [
+        40,
+        40
+      ],
+      "size": [
+        220,
+        120
+      ],
+      "text": null,
+      "visible": true,
+      "opacity": 100
+    }
+  ],
+  "channels": {
+    "channels": {
+      "r": 232.56,
+      "g": 165.24,
+      "b": 180.2
+    },
+    "luma_mean": 187.24,
+    "luma_bins": [
+      0.0,
+      0.0,
+      0.0,
+      0.44,
+      0.0,
+      0.0,
+      0.0,
+      0.56
+    ],
+    "edge_energy": 7.13,
+    "alpha_coverage": 0.44
+  }
+}
