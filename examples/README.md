@@ -28,7 +28,7 @@ ps_judge baseline="judge-demo"
 
 ```text
 ps_run command=preview params={path:"toolkit/out/mine.png"}
-ps_baseline name="mine" png="toolkit/out/mine.png"     # 快照结构 + 通道，存进 toolkit/baselines/
+ps_baseline action="approve" name="mine" png=true   # 快照结构 + 通道（+ 当前预览 PNG），存进 toolkit/baselines/
 ps_judge baseline="mine"
 ```
 
