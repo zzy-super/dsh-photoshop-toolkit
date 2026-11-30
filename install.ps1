@@ -65,8 +65,21 @@ $psExe = $null
 if ($Photoshop) { $psExe = $Photoshop }
 if (-not $psExe -and $env:DSH_PS_PHOTOSHOP) { $psExe = $env:DSH_PS_PHOTOSHOP }
 if (-not $psExe) {
-    $roots = @("$env:ProgramFiles\Adobe", "$env:ProgramW6432\Adobe", 'D:\Program Files\photoshop',
-        "$env:LOCALAPPDATA\Adobe") | Where-Object { $_ } | Select-Object -Unique
+    # App Paths is the authoritative registration for a Windows app. A baked-in
+    # drive letter is the one thing that breaks on every other machine: this box
+    # keeps Photoshop on D:, the next one will not.
+    try {
+        $appPath = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Photoshop.exe' -ErrorAction SilentlyContinue).'(default)'
+        if ($appPath -and (Test-Path -LiteralPath $appPath)) { $psExe = $appPath }
+    } catch { }
+}
+if (-not $psExe) {
+    $roots = @("$env:ProgramFiles\Adobe", "$env:ProgramW6432\Adobe", "$env:LOCALAPPDATA\Adobe")
+    foreach ($letter in 'CDEFGH') {
+        $roots += "${letter}:\Program Files"
+        $roots += "${letter}:\Program Files (x86)"
+    }
+    $roots = $roots | Where-Object { $_ } | Select-Object -Unique
     foreach ($root in $roots) {
         if (-not (Test-Path -LiteralPath $root)) { continue }
         $hit = Get-ChildItem -LiteralPath $root -Filter 'Photoshop.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue |
@@ -114,6 +127,27 @@ if ($examples.Count -gt 0) {
     if ($copied -gt 0) { Write-Info2 "demo baselines copied: $copied" }
 }
 
+# Two bundles claiming one plugin id / MCP serverName make the profile layer
+# ambiguous: at best one row silently wins, at worst the layer fails to load and
+# every plugin in the profile disappears. Check before writing.
+$rowId = 'mcp-ps-toolkit'
+$nodeModules = Join-Path (Split-Path $profilePkg -Parent) 'node_modules'
+$conflicts = @()
+if (Test-Path -LiteralPath $nodeModules) {
+    foreach ($dir in Get-ChildItem -LiteralPath $nodeModules -Directory -Recurse -Depth 1 -ErrorAction SilentlyContinue) {
+        if ($dir.Name -eq 'node_modules') { continue }
+        $other = Join-Path $dir.FullName 'cordis.patch.yml'
+        if (-not (Test-Path -LiteralPath $other)) { continue }
+        $body = Get-Content -LiteralPath $other -Raw -ErrorAction SilentlyContinue
+        if ($body -match "id:\s*$rowId\b" -or $body -match 'serverName:\s*photoshoptoolkit\b') { $conflicts += $dir.FullName }
+    }
+}
+if ($conflicts.Count -gt 0) {
+    Write-Warn2 "another bundle already claims id '$rowId' / serverName 'photoshoptoolkit':"
+    $conflicts | ForEach-Object { Write-Warn2 "  $_" }
+    Fail "remove that bundle from dsh.profile.bundles first - both cannot load in one profile"
+}
+
 $linkTarget = 'link:' + (Get-FwdPath $RepoDir)
 $pkg = Get-Content -LiteralPath $profilePkg -Raw | ConvertFrom-Json
 $deps = $pkg.dependencies
@@ -139,6 +173,20 @@ if ($DryRun) {
     $json = $pkg | ConvertTo-Json -Depth 12
     [IO.File]::WriteAllText($profilePkg, $json, (New-Object Text.UTF8Encoding($false)))
     Write-Ok "profile updated (backup: package.json.bak-$stamp)"
+}
+
+# A `link:` dependency is only a promise: Node still has to find the package in
+# the profile's node_modules. Creating the junction here is what makes the
+# bundle actually resolve after the restart (pnpm would do the same, but the
+# profile is often pnpm-managed by DSH itself and must not be reinstalled).
+$moduleDir = Join-Path (Split-Path $profilePkg -Parent) (Join-Path 'node_modules' $PackageName)
+if ($DryRun) {
+    Write-Info2 "would link $moduleDir -> $RepoDir"
+} elseif (-not (Test-Path -LiteralPath $moduleDir)) {
+    New-Item -ItemType Directory -Path (Split-Path $moduleDir) -Force | Out-Null
+    cmd /c mklink /J "$moduleDir" "$RepoDir" | Out-Null
+    if (Test-Path -LiteralPath $moduleDir) { Write-Ok "linked $moduleDir -> $RepoDir" }
+    else { Write-Warn2 "could not create $moduleDir; run Plugin Manager -> Add plugin -> $RepoDir instead" }
 }
 
 Write-Host ""

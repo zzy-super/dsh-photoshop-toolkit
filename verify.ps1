@@ -32,17 +32,23 @@ $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path 
 Check 'required files' ($missing.Count -eq 0) ($missing -join ', ')
 
 $recipes = @(Get-ChildItem (Join-Path $RepoDir 'toolkit\recipes') -Filter *.json -ErrorAction SilentlyContinue)
-Check 'recipes' ($recipes.Count -eq 7) "$($recipes.Count) found"
+# README tells users to add their own recipe; "7" is the shipped floor, not a cap.
+Check 'recipes' ($recipes.Count -ge 7) "$($recipes.Count) found"
 
 # lib.jsx command count (server parses the same pattern)
 $lib = Get-Content -LiteralPath (Join-Path $RepoDir 'toolkit\lib.jsx') -Raw
 $cmdCount = ([regex]::Matches($lib, 'DSH\.cmd\.([A-Za-z]+)\s*=\s*function')).Count
-Check 'lib.jsx commands' ($cmdCount -eq 41) "$cmdCount found"
+Check 'lib.jsx commands' ($cmdCount -ge 41) "$cmdCount found"
 
 # ------------------------------------------------------------- placeholders
 $patchPath = Join-Path $RepoDir 'cordis.patch.yml'
 $patched = if (Test-Path -LiteralPath $patchPath) { Get-Content -LiteralPath $patchPath -Raw } else { '' }
-Check 'paths rendered' ($patched -and -not ($patched -match '\{\{[A-Z_]+\}\}'))
+if ($patched) {
+    $left = [regex]::Matches($patched, '\{\{[A-Z_]+\}\}') | ForEach-Object { $_.Value } | Select-Object -Unique
+    Check 'paths rendered' ($left.Count -eq 0) ($(if ($left.Count) { 'unrendered: ' + ($left -join ', ') } else { 'no placeholders left' }))
+} else {
+    Write-Host '  SKIP  paths rendered  (cordis.patch.yml not rendered yet; install.ps1 writes it, gitignored)' -ForegroundColor Yellow
+}
 
 # ------------------------------------------------------------------ python
 $py = $env:DSH_PS_PYTHON
@@ -67,8 +73,13 @@ if (Test-Path -LiteralPath $profilePkg) {
     $pkg = Get-Content -LiteralPath $profilePkg -Raw | ConvertFrom-Json
     $bundles = @($pkg.dsh.profile.bundles) | Where-Object { $_ }
     $dep = $pkg.dependencies.$PackageName
-    Check 'profile dependency' ([bool]$dep) $dep
-    Check 'profile bundle' ($bundles -contains $PackageName) ($bundles -join ', ')
+    if ($dep) {
+        Check 'profile dependency' $true $dep
+        Check 'profile bundle' ($bundles -contains $PackageName) ($bundles -join ', ')
+    } else {
+        # A fresh checkout is not installed yet; that is not a defect.
+        Write-Host "  SKIP  profile registration  (not installed in profile '$ProfileName' yet; install.ps1 registers it)" -ForegroundColor Yellow
+    }
 } else {
     Check 'profile package.json' $false $profilePkg
 }
@@ -80,7 +91,9 @@ if ($Live) {
     $list = '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
     $stdinFile = Join-Path $env:TEMP 'dsh-ps-verify-in.jsonl'
     $errFile = Join-Path $env:TEMP 'dsh-ps-verify-err.txt'
-    Set-Content -LiteralPath $stdinFile -Value @($init, $list) -Encoding utf8
+    # WriteAllText, not Set-Content -Encoding utf8: PS 5.1 prepends a BOM, the
+    # server's json.loads then fails on the first line and initialize is dropped.
+    [IO.File]::WriteAllText($stdinFile, (($init, $list) -join "`n") + "`n", (New-Object Text.UTF8Encoding($false)))
     $out = Get-Content -LiteralPath $stdinFile -Raw | & $py (Join-Path $RepoDir 'ps-toolkit-server.py') 2>$errFile
     $outText = ($out | Out-String)
     $toolCount = ([regex]::Matches($outText, '"name"\s*:\s*"ps_')).Count

@@ -60,6 +60,18 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Every JSON caller parses one line. The default console encoding here is the
+# OEM code page (cp936 on this box), which mangles CJK layer/text names beyond
+# recovery and forces the MCP server to guess between utf-8 and gbk.
+if ($Json) { try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { } }
+
+# Advisory text must never share stdout with the JSON: Write-Warning does, so
+# route it to stderr instead when a machine is reading the result.
+function Write-Note($message) {
+    if ($Json) { [Console]::Error.WriteLine("NOTE: $message") }
+    else { Write-Warning $message }
+}
+
 # ---- resolve interpreter and Photoshop ---------------------------------------
 # install.ps1 renders absolute paths, but a plain git clone should work too:
 # fall back to environment variables, PATH, and the usual Adobe install roots.
@@ -71,8 +83,20 @@ if (-not (Test-Path -LiteralPath $PythonPath)) {
 }
 if (-not $PhotoshopPath) { $PhotoshopPath = $env:DSH_PS_PHOTOSHOP }
 if (-not $PhotoshopPath) {
-    $roots = @("$env:ProgramFiles\Adobe", "$env:ProgramW6432\Adobe", 'D:\Program Files\photoshop',
-        "$env:LOCALAPPDATA\Adobe") | Where-Object { $_ } | Select-Object -Unique
+    # App Paths is the authoritative registration; a baked-in drive letter is the
+    # one thing that breaks on another machine (this box keeps PS on D:).
+    try {
+        $appPath = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\Photoshop.exe' -ErrorAction SilentlyContinue).'(default)'
+        if ($appPath -and (Test-Path -LiteralPath $appPath)) { $PhotoshopPath = $appPath }
+    } catch { }
+}
+if (-not $PhotoshopPath) {
+    $roots = @("$env:ProgramFiles\Adobe", "$env:ProgramW6432\Adobe", "$env:LOCALAPPDATA\Adobe")
+    foreach ($letter in 'CDEFGH') {
+        $roots += "${letter}:\Program Files\Adobe"
+        $roots += "${letter}:\Program Files\photoshop"
+    }
+    $roots = $roots | Where-Object { $_ } | Select-Object -Unique
     foreach ($root in $roots) {
         if (-not (Test-Path -LiteralPath $root)) { continue }
         $exe = Get-ChildItem -LiteralPath $root -Filter 'Photoshop.exe' -Recurse -Depth 3 -ErrorAction SilentlyContinue |
@@ -176,7 +200,9 @@ function Get-PsProcess {
 function Ensure-Photoshop {
     $p = Get-PsProcess
     if ($p) { return }
-    if (-not (Test-Path $PhotoshopPath)) { throw "Photoshop not found: $PhotoshopPath" }
+    if (-not $PhotoshopPath -or -not (Test-Path -LiteralPath $PhotoshopPath)) {
+        throw "Photoshop not found; set DSH_PS_PHOTOSHOP or pass -PhotoshopPath (looked: '$PhotoshopPath')"
+    }
     Start-Process $PhotoshopPath
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     do {
@@ -552,6 +578,10 @@ function Assert-Image {
     $C = ConvertTo-Hashtable $C
 
     $stats = Invoke-Analyze @($Path)
+    # analyze.py reports failures as {"error":...} with exit 0, so the exit-code
+    # guard below never fires; without this every metric check reads $null and
+    # "not blank" passes on an image nothing measured.
+    if ($stats.error) { throw "analyze failed: $($stats.error)" }
     $checks = New-Object System.Collections.ArrayList
     function Add-Check([string] $name, $expected, $actual, [bool] $pass) {
         [void] $checks.Add([pscustomobject]@{ check = $name; expected = $expected; actual = $actual; pass = $pass })
@@ -569,8 +599,12 @@ function Assert-Image {
         $hit = @($stats.top_colors | Where-Object { $_.hex -eq $want })
         Add-Check 'color present' $want $(if ($hit.Count) { "yes (" + $hit[0].pct + "%)" } else { 'no' }) ($hit.Count -gt 0)
     }
-    if ($C.ContainsKey('before') -and (Test-Path ([string] $C['before']))) {
-        $d = Invoke-Analyze @([string] $C['before'], $Path)
+    if ($C.ContainsKey('before')) {
+        # A stale `before` path used to drop the only proof the edit happened,
+        # leaving failed=0 and a PASS verdict on an unverified image.
+        $before = [string] $C['before']
+        if (-not (Test-Path -LiteralPath $before)) { throw "before image not found: $before" }
+        $d = Invoke-Analyze @($before, $Path)
         if ($C.ContainsKey('minChangedPct')) { Add-Check 'changed_pct >= minChangedPct' $C['minChangedPct'] $d.changed_pct ($d.changed_pct -ge [double] $C['minChangedPct']) }
         if ($C.ContainsKey('maxChangedPct')) { Add-Check 'changed_pct <= maxChangedPct' $C['maxChangedPct'] $d.changed_pct ($d.changed_pct -le [double] $C['maxChangedPct']) }
     }
@@ -790,7 +824,10 @@ switch ($Command) {
             $bp = Invoke-PsUxpBatchPlay -Descriptors $desc
             if ($null -ne $bp) {
                 $err = $null
-                if ($bp.data -and $bp.data.Count -gt 0 -and $bp.data[0]._obj -eq 'error') { $err = $bp.data[0].message }
+                # The relay answers HTTP 200 with {ok:false} when the panel times
+                # out, so "got a reply" is not "the command ran".
+                if ($bp.ok -eq $false) { $err = [string] $bp.error }
+                elseif ($bp.data -and $bp.data.Count -gt 0 -and $bp.data[0]._obj -eq 'error') { $err = $bp.data[0].message }
                 if (-not $Quiet) {
                     [pscustomobject]@{ ok = (-not $err); cmd = 'adjust'; error = $err; data = [pscustomobject]@{
                         kind = $kind; values = ($type | ConvertTo-Json -Compress); via = 'uxp'
@@ -802,7 +839,7 @@ switch ($Command) {
         # no values (or panel unavailable): the ExtendScript path still creates it
         $obj = Invoke-PsJsxCommand 'adjust' $Params
         if (-not $Quiet) {
-            if (-not $obj.ok) { Write-Warning ("[adjust] {0}" -f $obj.error) }
+            if (-not $obj.ok) { Write-Note ("[adjust] {0}" -f $obj.error) }
             $obj
         }
         return
@@ -814,7 +851,7 @@ switch ($Command) {
         if ($op -eq 'subject' -or $op -eq 'removebg') {
             $jsx = Invoke-PsJsxCommand 'aiop' @{ op = $op }
             if (-not $Quiet) {
-                if (-not $jsx.ok) { Write-Warning ("[ai] {0}" -f $jsx.error) }
+                if (-not $jsx.ok) { Write-Note ("[ai] {0}" -f $jsx.error) }
                 $jsx
             }
             return
@@ -833,7 +870,8 @@ switch ($Command) {
         $r = Invoke-PsUxpBatchPlay -Descriptors $desc
         if ($null -eq $r) { throw "ai $op failed: bridge unreachable" }
         $err = $null
-        if ($r.data -and $r.data.Count -gt 0 -and $r.data[0]._obj -eq 'error') { $err = $r.data[0].message }
+        if ($r.ok -eq $false) { $err = [string] $r.error }
+        elseif ($r.data -and $r.data.Count -gt 0 -and $r.data[0]._obj -eq 'error') { $err = $r.data[0].message }
         $bounds = $null
         if (-not $err) {
             $b = Invoke-PsJsxCommand 'eval' @{ jsx = 'var s=null; try { var b=app.activeDocument.selection.bounds; s=[b[0].as("px"),b[1].as("px"),b[2].as("px"),b[3].as("px")].join(","); } catch(e){} return s ? s : "none";' }
@@ -1309,7 +1347,7 @@ switch ($Command) {
                 $fast = Invoke-PsUxpCommand -Name $Command -P $Params
                 if ($null -ne $fast) {
                     if (-not $Quiet) {
-                        if (-not $fast.ok) { Write-Warning ("[{0}] {1}" -f $Command, $fast.error) }
+                        if (-not $fast.ok) { Write-Note ("[{0}] {1}" -f $Command, $fast.error) }
                         $fast
                     }
                     return
@@ -1322,7 +1360,7 @@ switch ($Command) {
             $fast = Invoke-PsSession -Cmd $Command -P $Params
             if ($null -ne $fast) {
                 if (-not $Quiet) {
-                    if (-not $fast.ok) { Write-Warning ("[{0}] {1}" -f $Command, $fast.error) }
+                    if (-not $fast.ok) { Write-Note ("[{0}] {1}" -f $Command, $fast.error) }
                     $fast
                 }
                 return
@@ -1330,7 +1368,7 @@ switch ($Command) {
         }
         $obj = Invoke-PsJsxCommand $Command $Params
         if (-not $Quiet) {
-            if (-not $obj.ok) { Write-Warning ("[{0}] {1}" -f $Command, $obj.error) }
+            if (-not $obj.ok) { Write-Note ("[{0}] {1}" -f $Command, $obj.error) }
             $obj
         }
     }

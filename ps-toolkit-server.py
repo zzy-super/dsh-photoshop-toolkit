@@ -21,7 +21,7 @@ import tempfile
 import threading
 import time
 
-for _s in (sys.stdout, sys.stderr):
+for _s in (sys.stdin, sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
@@ -41,7 +41,7 @@ BASELINE_DIR = os.path.join(TOOLKIT, "baselines")
 TOOLOUT_DIR = os.path.join(TOOLKIT, "out", "toolout")
 MAX_CHARS = 7000
 
-SERVER_INFO = {"name": "ps-toolkit", "version": "1.1.0"}
+SERVER_INFO = {"name": "ps-toolkit", "version": "1.2.0"}
 PROTOCOL = "2025-06-18"
 
 
@@ -81,7 +81,10 @@ def known_commands():
     return names
 
 
-KNOWN = known_commands()
+# ps.ps1 dispatches these three in its bridge-only branch ("uxp","mask","live")
+# instead of a switch case, so the switch scrape above never sees them. Without
+# this the pre-check rejects `mask` - the panel-only feature the docs advertise.
+KNOWN = known_commands() | {"mask", "uxp", "live"}
 
 
 def trim(text, tag):
