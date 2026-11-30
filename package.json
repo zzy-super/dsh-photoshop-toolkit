@@ -1,6 +1,6 @@
 {
   "name": "dsh-photoshop-toolkit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "DeepSeek Harness plugin: drive Adobe Photoshop 2026 from chat — 10 MCP tools, a 41-command ExtendScript library, recipes, structure baselines and pixel judging.",

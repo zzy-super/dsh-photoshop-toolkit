@@ -62,7 +62,9 @@ function Write-Launcher {
         ('sh.CurrentDirectory = "' + $BridgeDir + '"'),
         ('sh.Run """' + $NodePath + '"" ""' + $ServerJs + '""", 0, False')
     ) -join "`r`n"
-    Set-Content -LiteralPath $Launcher -Value $body -Encoding ASCII
+    # Unicode, not ASCII: the paths are interpolated into the launcher, and an
+    # ASCII write turns C:\Users\<non-ASCII>\... into "?" and wscript fails.
+    $body | Set-Content -LiteralPath $Launcher -Encoding Unicode
 }
 
 switch ($Action) {

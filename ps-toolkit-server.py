@@ -41,7 +41,7 @@ BASELINE_DIR = os.path.join(TOOLKIT, "baselines")
 TOOLOUT_DIR = os.path.join(TOOLKIT, "out", "toolout")
 MAX_CHARS = 7000
 
-SERVER_INFO = {"name": "ps-toolkit", "version": "1.2.0"}
+SERVER_INFO = {"name": "ps-toolkit", "version": "1.2.1"}
 PROTOCOL = "2025-06-18"
 
 
@@ -541,7 +541,7 @@ TOOLS = [
             "approved baseline and names the change ('Title moved (+12, 0)'), the way "
             "ue_judge reports actor transforms. Only when the structure is unchanged "
             "does it fall back to a pixel diff against the baseline PNG. "
-            "Verdict: 0 ok / 2 differs / 3 error."),
+            "Verdict: 0 ok / 2 differs (a missing reference or a failed analyze is returned as an error, not as 3)."),
         "inputSchema": {
             "type": "object",
             "properties": {

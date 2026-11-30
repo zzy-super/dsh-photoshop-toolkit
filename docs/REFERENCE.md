@@ -14,10 +14,10 @@
 | `lib.jsx` | COM 侧命令库：JSON 序列化 + 19 个命令 + 统一 dispatcher |
 | `bridge/bridge-server.js` | 零依赖 Node 中继（`http :9412`，长轮询 + 落盘队列 + 面板注册表） |
 | `bridge.ps1` | 中继运维（手动逃生口）：`start` / `stop` / `restart` / `status` |
-| `bridge/start-hidden.vbs` | 无窗口启动器（`bridge.ps1 start` 用） |
+| `bridge/start-hidden.vbs` | 无窗口启动器，**由 `bridge.ps1 start` 首次生成**（不入库） |
 | `bridge/state.json` | 队列落盘文件（面板不在时排队的命令） |
 | `analyze.py` | 像素级识别：单图统计 / 两图差异 / 格式转换（含 WebP） |
-| `matrix*.jsx` / `mask-probe.jsx` / `final-probe.jsx` | 能力矩阵探针（本文结论的来源） |
+| `matrix*.jsx` / `mask-probe.jsx` / `final-probe.jsx` | 本机做能力矩阵时的探针，**不入库**（结论已固化在本文与 lib.jsx 里） |
 | `out/` | 各轮探针的 JSON 结果和样张 |
 
 ## 用法
@@ -73,7 +73,7 @@ UXP 插件不能监听 socket（只能作为客户端发请求），所以中继
 
 | 点击 | 行为 |
 |---|---|
-| `Photoshop 2026` | 把 profile 切成该模式，**拉起中继 + 常驻会话**，写 `relay.pid` / `session.pid` |
+| `Photoshop 2026` | 把 profile 切成该模式，**拉起中继 + 常驻会话**，写 `session.pid`（中继无 pid 文件，按端口 `:9412` 反查） |
 | `关` / `Blender 5.3` / `UE 5.9` | 先**停掉会话和中继**（`taskkill` 按 pid，找不到就按端口反查），再切插件 |
 | 页面每 3 秒 | 轮询 `/state`，`alive.photoshop` 来自中继 `/health`，`alive.session` 是 `:9413` 连通性 |
 
@@ -206,7 +206,7 @@ t+85   panel=True stalled=False beatAge=835ms  revives=1
 | `cut` | — | 破坏性抠除（选区内的像素被删掉） |
 | `eval` | `jsx` | 任意 JSX 逃生口 |
 | **`mask`** | `mode`（`revealAll`/`revealSelection`） | **新建非破坏图层蒙版（走桥，必须 modal）** |
-| **`maskstate`** | — | 读当前图层 `hasUserMask` |
+| **`maskState`** | — | 读当前图层 `hasUserMask`（命令名区分大小写） |
 | **`live`** | — | 从 UXP 面板直接读状态，**不经过 COM**（COM 被模态占用时仍可用） |
 | **`uxp`** | `descriptors` / `modal` | 任意 batchPlay 描述符，UXP 全权限逃生口 |
 | **`look`** | `maxSize,path` | 预览 + 量化一次完成：返回预览路径和像素统计 |

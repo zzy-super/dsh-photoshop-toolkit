@@ -151,6 +151,32 @@ if ($ArgsJson) {
     foreach ($prop in $parsed.PSObject.Properties) { $Params[$prop.Name] = $prop.Value }
 }
 
+# ExtendScript resolves relative paths against Photoshop's own working directory,
+# not ours, so "toolkit/out/x.png" silently lands under the app folder (or dies
+# on an ACL). Make every path-shaped parameter absolute before anything runs.
+function Resolve-PathLike([string] $value) {
+    $v = [string] $value
+    if (-not $v) { return $value }
+    if ([IO.Path]::IsPathRooted($v)) { return $v }
+    if ($v -match '[\\/]' -or $v -match '\.(png|jpe?g|psd|psb|tiff?|json|txt)$') {
+        return [IO.Path]::GetFullPath((Join-Path (Get-Location).Path $v))
+    }
+    return $value
+}
+
+$PathKeys = @('path', 'file', 'files', 'psd', 'out', 'outDir', 'dir', 'dest',
+    'destination', 'from', 'to', 'a', 'b', 'before', 'after', 'baseline')
+foreach ($k in @($Params.Keys)) {
+    if ($PathKeys -notcontains [string] $k) { continue }
+    $v = $Params[$k]
+    if ($null -eq $v) { continue }
+    if ($v -is [System.Array]) {
+        $Params[$k] = @($v | ForEach-Object { Resolve-PathLike ([string] $_) })
+    } elseif ($v -is [string]) {
+        $Params[$k] = Resolve-PathLike $v
+    }
+}
+
 # ---- bridge mode -------------------------------------------------------------
 # Some Photoshop commands (notably layer masks) are only accepted inside a modal
 # execution context, which ExtendScript does not have. Those route through the
@@ -471,6 +497,11 @@ function Invoke-PsSession {
         Returns $null when the session is not running, so callers can fall back. #>
     param([string] $Cmd, [hashtable] $P)
     $client = New-Object System.Net.Sockets.TcpClient
+    # $null means "not listening" and is the only answer that lets a caller fall
+    # back to COM. Once the request is on the wire it may already have been
+    # applied, so a lost reply must surface as an error instead of a silent retry
+    # (that used to run undo/text/fill twice).
+    $sent = $false
     try {
         $iar = $client.BeginConnect('127.0.0.1', $SessionPort, $null, $null)
         if (-not $iar.AsyncWaitHandle.WaitOne(500)) { return $null }
@@ -481,12 +512,16 @@ function Invoke-PsSession {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($payload + "`n")
         $stream.Write($bytes, 0, $bytes.Length)
         $stream.Flush()
+        $sent = $true
         $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
         $line = $reader.ReadLine()
-        if (-not $line) { return $null }
+        if (-not $line) { return @{ ok = $false; sent = $true; error = 'resident session closed without a reply; the command may have run' } }
         return ($line | ConvertFrom-Json)
     }
-    catch { return $null }
+    catch {
+        if ($sent) { return @{ ok = $false; sent = $true; error = ("resident session reply lost: " + $_.Exception.Message) } }
+        return $null
+    }
     finally { try { $client.Close() } catch {} }
 }
 
@@ -518,7 +553,11 @@ function Invoke-PsUxpBatchPlay {
 # actually faster there (each mutation pays for its own executeAsModal, which
 # costs more than the ExtendScript re-parse it replaces), so the router sends
 # reads to UXP and leaves writes on the COM/session path. -UseUxp forces it.
-$UxpReadCommands = @('state', 'layers')
+# Commands the panel implements natively. `state` is deliberately NOT here: the
+# panel returns a reduced shape ({host,documents,active}) while the documented
+# one ({app,prefs,color,tool,documents,active,selection,history}) comes from
+# lib.jsx, and callers cannot tell which channel answered. Reads go to COM.
+$UxpReadCommands = @('layers')
 $UxpCapable = @('state', 'layers', 'select', 'fill', 'filter', 'mask', 'flatten', 'undo', 'close')
 
 function Test-UxpBatch {
@@ -636,7 +675,7 @@ function Assert-Image {
             $delta = "$dr/$dg/$db"
             $pass = ($dr -le $tol -and $dg -le $tol -and $db -le $tol)
         }
-        Add-Check "pixel at $($C['point']) ±$tol" $want $(if ($pt.hex) { "$($pt.hex) (Δ $delta)" } else { 'unreadable' }) $pass
+        Add-Check "pixel at $($C['point']) +/-$tol" $want $(if ($pt.hex) { "$($pt.hex) (delta $delta)" } else { 'unreadable' }) $pass
     }
 
     return [pscustomobject]@{
@@ -1177,7 +1216,7 @@ switch ($Command) {
             $targetH = [Math]::Max(6, $y2 - $y1)
             $targetW = [Math]::Max(6, $x2 - $x1)
 
-            # first guess from em≈box height, then close the loop by rendering,
+            # first guess from em~box height, then close the loop by rendering,
             # re-OCR-ing and correcting size/position a couple of times
             $size = [Math]::Round($targetH / 0.97, 0)
             $px = $x1; $py = $y2

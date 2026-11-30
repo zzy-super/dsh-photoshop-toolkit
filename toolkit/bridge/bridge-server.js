@@ -371,7 +371,13 @@ const server = http.createServer(async (req, res) => {
         const promise = new Promise((resolve) => {
             const timer = setTimeout(() => {
                 state.pending.delete(id);
-                resolve({ ok: false, error: "timeout waiting for panel", id });
+                // The caller was just told it failed: leaving the command in the
+                // queue lets the panel run it minutes later, so a "failed"
+                // mutation would still land. Drop it and say so.
+                const before = state.queue.length;
+                state.queue = state.queue.filter((item) => item.id !== id);
+                if (state.queue.length !== before) persist();
+                resolve({ ok: false, error: "timeout waiting for panel", id, dropped: state.queue.length !== before });
             }, timeoutMs);
             state.pending.set(id, { resolve, timer });
         });

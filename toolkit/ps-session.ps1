@@ -174,17 +174,14 @@ while ($true) {
             }
             catch {
                 $msg = $_.Exception.Message
-                # Photoshop may have been restarted underneath us: re-attach once
+                # Photoshop may have been restarted underneath us: re-attach so
+                # the NEXT request works, but never re-run this one. A COM error
+                # can arrive after the mutation already applied, and a second
+                # undo/text/fill is not something the caller can detect.
                 if ($msg -match 'RPC|0x800|COM object|disconnected') {
-                    try {
-                        $app = Connect-Photoshop
-                        $response = Invoke-Command -App $app -Cmd $request.cmd -P $params
-                    }
-                    catch { $response = [pscustomobject]@{ ok = $false; cmd = $request.cmd; data = $null; error = $_.Exception.Message } }
+                    try { $app = Connect-Photoshop } catch { }
                 }
-                else {
-                    $response = [pscustomobject]@{ ok = $false; cmd = $request.cmd; data = $null; error = $msg }
-                }
+                $response = [pscustomobject]@{ ok = $false; cmd = $request.cmd; data = $null; error = $msg }
             }
             $writer.WriteLine(($response | ConvertTo-Json -Depth 14 -Compress))
             Write-Log ("cmd=" + $request.cmd + " ok=" + $response.ok)
